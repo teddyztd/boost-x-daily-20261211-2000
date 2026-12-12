@@ -10,10 +10,20 @@ const postsPath = join(here, "POSTS.json");
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 const outPath = join(outDir, "entry.txt");
 
-const raw = readFileSync(postsPath, "utf8");
-const data = JSON.parse(raw);
+let data: { posts: string[] };
+try {
+  data = JSON.parse(readFileSync(postsPath, "utf8"));
+} catch (err) {
+  console.error(`failed to read/parse ${postsPath}: ${(err as Error).message}`);
+  process.exit(1);
+}
+
+if (!Array.isArray(data.posts) || data.posts.some((p) => typeof p !== "string")) {
+  console.error("POSTS.json must be {\"posts\": [url, ...]}");
+  process.exit(1);
+}
 
 mkdirSync(outDir, { recursive: true });
-writeFileSync(outPath, JSON.stringify(data, null, 2) + "\n", "utf8");
+writeFileSync(outPath, JSON.stringify({ posts: data.posts }, null, 2) + "\n", "utf8");
 
-console.log(`wrote ${outPath} with ${data.posts?.length ?? 0} post(s)`);
+console.log(`wrote ${outPath} with ${data.posts.length} post(s)`);
